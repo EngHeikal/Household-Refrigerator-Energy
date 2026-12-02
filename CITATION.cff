@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this code or the RefLab-103 dataset, please cite the paper and the dataset."
+title: "RefLab-103 refrigerator energy-test benchmark"
+authors:
+  - family-names: Heikal
+    given-names: Abdelrahman S.
+  - family-names: Senussi
+    given-names: Mostafa Farouk
+  - family-names: Kang
+    given-names: Hyun-Soo
+license: MIT
+repository-code: "https://github.com/<account>/refrigerator-energy-benchmark"
+references:
+  - type: dataset
+    title: "RefLab-103: IEC 62552-3 Laboratory Energy-Test Recordings of 103 Household Refrigerators with ES 3794/2023 Energy-Label Annotations"
+    authors:
+      - family-names: Heikal
+        given-names: Abdelrahman S.
+      - family-names: Senussi
+        given-names: Mostafa Farouk
+      - family-names: Kang
+        given-names: Hyun-Soo
+    doi: 10.21227/d8m4-8375
+    publisher:
+      name: IEEE DataPort

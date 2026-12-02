@@ -1,0 +1,274 @@
+date: Sun 29 Nov 2026 (run start; part 2 started Tue 01 Dec 2026 10:30:30 AM KST); file regenerated Tue 01 Dec 2026 04:33:10 PM KST
+host: (removed)
+seeds: 13 21 42 123 2025
+python 3.13.9 torch 2.11.0+cu130 cuda True NVIDIA GeForce RTX 4090
+NVIDIA GeForce RTX 4090, 595.99.02, 24564 MiB
+os Linux-7.0.0-44-generic-x86_64-with-glibc2.43
+cuda runtime 13.0 cudnn 91900
+numpy 2.3.5 pandas 2.3.3 scikit-learn 1.7.2 scipy 1.16.3
+
+dataset: <DATASET>
+
+SHA-256 of code, fold and label files:
+f025e97dcecb5e256ccca8f53b51423465c0e75e0594ac3bb37ade74f4f35cc7  ablation.py
+9c7321619f9cd598d0741a3349588c9a8e4db91108e81f281c86893b5e2cca73  augment.py
+9b3daaa09acd1dedc2bd16dee4461d61ac6a7096ca084e754117a98c27857959  baselines.py
+4a72f097c80d66238352ebee9e09bc8c6a06c777e2219b31d7a9a6d2ad5ee131  collect_results.py
+66c7f880a6b2117545a4433cc35be34da2e9c84042899e25ab30371a1b1ef993  dataset.py
+c53fec0aa2dc7f7e22829496cceb7e4a7be0f642ab3da803f31dbc2079df2075  degradation.py
+d81b6f6de75eafbd3b6635626241a71cc0a1e8aaa366a3cd1c9d883cb820ac7d  generate_backbone_report.py
+dc0f69fb237b83d4f62aafb2e36fdf8826c210e6b5ebcd5f4345a7ec57a3782b  hybrid.py
+48cdbe58d276b4aa4431b9f6b3b58ec34ecfb9ab06b6408fe297a695c3e13b61  main.py
+b86bf1d559cbd1603a69c46de8820d56d540c79a41fa5c1dc3a52ab7b140e52a  make_folds.py
+a275d663e808ecf3b586adcb6b18e46edd5e8abf38c38d1aa990972885c7054e  model.py
+9bca466b03e0c0709e3fab4c3b3ad12f858de91c79d0d78825dc3469ffb84fb0  stats.py
+15d3810eb23f100570269babbed0b2f01c7c596115295c32059f55b759a494bd  test.py
+756f2226ca40dc5a3b05a8987b55203601b1ad5aecd70dd30551ff98db4f78ee  train.py
+d48c33f3bc12f813b0cc14568618c0f6ceeca803713b4627b688f03185f2663b  run_revision_experiments.sh
+fc455e636b6d27ec11a3eb20c67a403a1c2e9078b467995a81bb6df4a1f42550  REPRODUCIBILITY.md
+24389439160671ee12a55c83f5bc61ad2f0468e4e9ce5a8d78c03e49e3d09bff  revision_runs/folds/folds_r0.csv
+d52d815a97ef6846a4f9a077f8a2e943aaf8f1bb853a2b711940b951f7a8e756  revision_runs/folds/folds_r1.csv
+c017154f08d664a69a01f13fb4fd114314effd174bdd3f1014c586a10e0a7044  revision_runs/folds/folds_r2.csv
+c51941edf7ba5290c50872c2729eaac819ffaa0fdb7fbd7ef2e353cb59ba0e98  revision_runs/folds/folds_r3.csv
+42b78b326faebe54af346630f12ff19aebc22f8a351243d45fb3f1db492c951f  revision_runs/folds/folds_r4.csv
+58dae7157eebb5bf3a2b669ced12d71d11df8fa5137467ca194a9d0f4f3ff645  <DATASET>/cv_folds.csv
+
+REPRODUCIBILITY SPECIFICATION (V7 revision experiments)
+=======================================================
+Everything below is what the code in this folder actually does; file/function
+names are given so each statement can be checked. Run everything with:
+
+    bash run_revision_experiments.sh          # resumable; outputs in revision_runs/
+
+The copy of the orchestration script that produced the reported results is
+revision_runs/logs/run_revision_experiments.sh.used.
+
+
+1. DATA
+-------
+* 103 refrigerators (units), one folder per unit: DataSet/<id>/Recoerd_data.csv
+  (time series) + Configuration.json (compartments, volumes, active sensors,
+  RefType, sample time). Unit-level labels in DataSet/cv_folds.csv:
+  "IEE value" (%), "Energy daily" (Wh/day), "class" (A-F).
+* Class counts: A 68, B 9, C 9, D 7, E 5, F 5.
+  Dual / single compartment per class: A 59/9, B 3/6, C 2/7, D 3/4, E 3/2, F 4/1.
+* Sampling interval 60 s (1 row = 1 min). Record length 1,301 - 21,725 rows
+  (21.7 h - 15.1 days), median 5,983 rows (4.2 days).
+
+
+2. CROSS-VALIDATION SPLITS (make_folds.py)
+------------------------------------------
+* Unit-level: every unit, with all of its windows, is in exactly one fold, so
+  no window of a test unit is ever seen in training.
+* sklearn StratifiedKFold(n_splits=5, shuffle=True, random_state=r),
+  stratified on energy class, r = 0..4. No grouping variable was available,
+  so each unit is its own group.
+* The experiments use repeats r = 0, 1, 2. The files are
+  revision_runs/folds/folds_r{0,1,2}.csv (columns: sample, fold). Per-fold
+  class counts are in revision_runs/folds/folds_summary.csv.
+  Every repeat has the same per-fold class counts:
+      fold 0: A14 B2 C2 D1 E1 F1 | fold 1: A14 B1 C2 D2 E1 F1 | fold 2: A13 B2 C2 D2 E1 F1
+      fold 3: A13 B2 C2 D1 E1 F1 | fold 4: A14 B2 C1 D1 E1 F1
+  The memberships differ: only 19 % (r0 vs r1) and 14 % (r0 vs r2) of units
+  keep the same fold index.
+* Outer test fold: 20-21 units. Remaining 82-83 units = outer training set.
+* Inner selection split (train.py: inner_split): from the outer training units,
+  per class, round(0.2 * n_class) units (at least 1; classes with < 3 units give
+  none) drawn with numpy default_rng(seed*1000 + fold). They are used ONLY for
+  early stopping / checkpoint selection. Resulting sizes: fit 65-67 units,
+  select 16-17 units, test 20-21 units. The outer test fold is evaluated once,
+  after training.
+  (V6 used the outer test fold for selection; reproduced as --select-on outer
+  in the protocol check only.)
+
+
+3. PREPROCESSING (dataset.py)
+-----------------------------
+Per-timestep channels (6):
+    Ambient    = "Ambient" column
+    Temp A     = mean of compartment A's active thermocouple channels (Configuration.json)
+    Temp B     = mean of compartment B's active channels; NaN for single-compartment units
+    Power      = "Power" column
+    Energy     = cumulative "Energy" column, re-zeroed at the start of every window
+                 (energy used within the window)
+    Is Dual    = constant 1/0 per unit
+Optional (ablations only): Vol A, Vol B, Defrost (constant per unit, --static).
+
+Windowing (make_windows):
+* window = 360 rows (6 h), stride = 90 rows (1.5 h).
+* The last window is forced to end exactly at the final row.
+* Records shorter than 360 rows would be edge-padded; no unit is that short.
+* Result: 7,067 windows in total, 12-239 per unit (median 64).
+* Every window inherits its unit's class, IEE and daily energy.
+
+Normalisation (fitted on the FIT units of each outer fold only):
+* Input channels: per-channel z-score, mean/std over all timesteps of all
+  fit-unit windows. The statistics are NaN-aware, so the missing Temp B of
+  single units does not bias them, and std has 1e-6 added.
+* The same statistics are applied to the select and test units.
+* After normalisation, NaN (Temp B of single units) is set to 0, i.e. the
+  training mean; "Is Dual" marks those units.
+* Regression targets (IEE, daily energy): z-scored with the fit-window mean/std.
+  Predictions are mapped back to physical units before any metric is computed.
+
+
+4. TRAINING (train.py, augment.py; identical for all 20 backbones)
+------------------------------------------------------------------
+Multi-task heads: class (6 classes) + 2 regression outputs (IEE, daily energy).
+
+Optimisation:
+    optimizer           Adam, lr 1e-3, weight_decay 1e-4, no LR schedule
+    batch size          64 windows, shuffled (torch.Generator seeded seed*1000+fold);
+                        the last batch is dropped only if it has exactly 1 window
+    max epochs          40
+    early stopping      patience 8 epochs on the inner-select loss
+                        (classification + regression); best-epoch weights restored
+    loss                L = L_cls + 1.0 * MSE(z-scored IEE, energy)
+    L_cls (full stack)  CORN rank-consistent ordinal loss, 5 = K-1 outputs
+    L_cls (ablation)    class-weighted cross-entropy, w_c = N / (K * n_c) on fit windows
+
+Full training stack ("stack:full", used for the main benchmark):
+* Augmentation (training windows only), WindowAugment. Each transform fires
+  independently with p = 0.5, in this order:
+      jitter          N(0, 0.03)
+      scaling         per-channel factor N(1, 0.1)
+      time warp       sigma 0.2, 4 knots
+      window warp     10 % segment, scale 0.5 or 2
+  Constant channels (Is Dual, static, physics channels) are never augmented.
+  The generator is numpy default_rng(seed*1000 + fold).
+* MixUp: alpha = 0.3, lambda ~ Beta(0.3, 0.3) per batch. lambda comes from
+  numpy default_rng(seed*1000 + fold + 7); the partner permutation comes from
+  torch.randperm. Both loss terms are lambda-blended.
+* CORN ordinal loss: see above.
+
+The 2^3 stack ablation (augmentation x MixUp x CORN) switches these three
+factors off individually; everything else is unchanged.
+
+
+5. MODEL HYPERPARAMETERS (model.py defaults; no per-backbone tuning)
+-------------------------------------------------------------------
+Input: 6 channels x 360 steps. Head width 5 (CORN). Parameter counts are for
+that configuration.
+
+    backbone        params      hyperparameters
+    tcn             36,551      channels (32,64,64), dropout 0.3
+    kmean           70,415      channels (32,64,64), 8 clusters (NetVLAD pooling), dropout 0.3
+    wavenet         46,279      residual 32, skip 64, 4 blocks, kernel 3, dropout 0.3
+    scinet         249,367      hidden 32, 3 levels, kernel 5, dropout 0.3
+    lstm           153,159      hidden 64, 2 layers, bidirectional, dropout 0.3
+    rnn             51,015      hidden 64, 2 layers, bidirectional, dropout 0.3
+    gru            119,111      hidden 64, 2 layers, bidirectional, dropout 0.3
+    slstm           55,847      hidden 64, 2 layers, dropout 0.2
+    autoformer      72,167      d_model 64, 4 heads, d_ff 128, 2 enc layers, moving_avg 25, factor 1,
+                                dropout 0.1, keep_trend False (True only in the diagnosis runs)
+    informer       131,111      d_model 64, 4 heads, d_ff 128, 3 enc layers, factor 5, dropout 0.1
+    itransformer    94,567      d_model 64, 4 heads, d_ff 128, 2 layers, dropout 0.1
+    ast             72,679      d_model 64, 4 heads, d_ff 128, 2 layers, dropout 0.1
+    conformer      135,783      d_model 64, 4 heads, d_ff 128, 2 layers, conv kernel 31, dropout 0.1
+    conformer_ltsf 197,930      d_model 64, 4 heads, 2 layers, attn window 24, moving_avg 25, eta 2,
+                                scales (1,2,4), dropout 0.1
+    scaleformer     72,679      d_model 64, 4 heads, d_ff 128, 2 layers, scale factor 2, 3 scales, dropout 0.1
+    crossformer    285,159      d_model 64, 4 heads, d_ff 128, 3 layers, seg_len 12, win 2, 4 routers, dropout 0.1
+    gnn             98,583      d_model 32, node embedding 8, 3 layers, kernel 5, dropout 0.3
+    patchtst       107,495      patch 24 (stride = patch), d_model 64, 4 heads, d_ff 128, 3 layers, dropout 0.1
+    timesnet       300,727      d_model 32, d_ff 64, 2 layers, top-k 3 periods, 3 inception kernels, dropout 0.1
+    rocket      16,026,007      2,000 random conv kernels (kernel seed 0), linear heads, dropout 0
+
+These are the defaults of each class constructor and were not tuned on the
+test folds. Exact parameter counts per run are in the n_params column of
+revision_runs/*_summary.csv.
+
+Physics + DL hybrid (hybrid.py, --hybrid residual | features):
+* Physics model refitted on each fold's fit units:
+      IEE     iee_linear = StandardScaler + RidgeCV(alphas 10^-3..10^3, 13 values)
+              on log IEE ~ energy_slope24, vol_a, vol_b, is_dual, defrost,
+              mean_amb, log energy, log volume
+      energy  mean power x 24 h
+* The 7 physics values enter the model as constant channels: iee_phys,
+  energy_phys, log p24, log vol, defrost, mean_amb, mean_ta.
+* The backbone sees only the 6 base channels. The physics values enter through
+  zero-initialised linear terms on both heads; in "residual" mode the physics
+  prediction is also added as a fixed regression offset.
+
+
+6. RANDOM SEEDS
+---------------
+* Training seeds: 13, 21, 42, 123, 2025. Each configuration is run on every
+  seed x every repeat (r0, r1, r2) = 15 runs.
+* Per run: torch.manual_seed(seed) and np.random.seed(seed).
+* Per fold: inner split, augmentation, MixUp lambda and DataLoader shuffle all
+  use seed*1000 + fold (MixUp + 7).
+* Fold construction: random_state = r (0, 1, 2).
+* Bootstrap: stats.py --seed 0, B = 2000. Baselines: random_state 0.
+* Degradation checkpoints: first seed (13), repeat r0.
+* Determinism: seeds fix initialisation, splits, augmentation and batching.
+  cuDNN is not forced into deterministic mode, so GPU reruns agree within
+  seed-level noise but are not bit-identical.
+
+
+7. WINDOW -> REFRIGERATOR AGGREGATION (train.py: aggregate_to_samples, evaluate)
+-------------------------------------------------------------------------------
+* Every window of a test unit is scored by the model selected on the inner split.
+* Class:
+  - CORN outputs are turned into 6 class probabilities via P(y > k) =
+    cumulative product of the rank sigmoids; class probability = successive
+    differences. Cross-entropy outputs use softmax.
+  - The unit's class probabilities are the unweighted mean over all of its
+    windows; predicted class = argmax.
+* IEE and daily energy: unweighted mean of the window predictions (in z-score
+  units), then de-normalised with the fit-unit statistics.
+* All metrics are computed on these per-unit predictions, never per window.
+* Each unit appears in exactly one test fold per repeat. One run therefore
+  yields one out-of-fold prediction for each of the 103 units, written to the
+  OOF CSVs (columns tag, model, seed, fold, sample, y_true, y_pred, iee_true,
+  iee_pred, energy_true, energy_pred, p_A..p_F).
+
+
+8. METRICS AND UNCERTAINTY (stats.py)
+------------------------------------
+* Per run, on the 103 out-of-fold unit predictions:
+      classification  macro-F1, balanced accuracy, accuracy, MACE (|true - pred|
+                      in classes), quadratic-weighted kappa, per-class P/R/F1,
+                      confusion matrix
+      regression      MAE, RMSE, R^2 for IEE (%) and daily energy (Wh/day)
+* Point estimate: mean over the 15 runs.
+* 95 % CI: class-stratified bootstrap over refrigerators (B = 2000). In each
+  replicate, every run is scored on the same resampled units and the run scores
+  are averaged; percentile interval.
+* Paired comparison: the same replicates are used for both models; the
+  difference is taken per replicate. Two-sided bootstrap p-value, Holm
+  correction across the comparisons in each table.
+
+
+9. BASELINES (baselines.py)
+--------------------------
+* Unit-level features: full record, or mean over the 6-h windows with
+  --window-rows 360.
+* Models:
+      classifiers    majority, logistic regression, random forest (500 trees,
+                     min_samples_leaf 2, balanced), gradient boosting (depth 3,
+                     lr 0.05, 300 iterations, balanced)
+      regression     energy_power24 = mean power x 24 h (no fitting);
+                     energy_slope24; ridge models (iee_linear, energy_linear)
+      class from IEE thresholds 50 / 60 / 70 / 80 / 90
+* Same folds as the deep models; fitted on the outer training units.
+
+
+10. DEGRADATION EXPERIMENT (degradation.py)
+------------------------------------------
+* Injection: synthetic +delta energy (delta 0, 2.5, 5, 10, 20 %) into the
+  out-of-fold test streams, as a step or a ramp.
+* Monitoring: non-overlapping windows, either per 6 h (agg 1) or per day
+  (agg 4); statistic = relative change vs the pre-onset median.
+* Detector: one-sided CUSUM, k = 0.5. Sigma and threshold h are calibrated
+  out-of-fold on the clean streams of the OTHER folds' units, with h at the
+  95 % quantile (target false-alarm rate 5 %). The same procedure is applied to
+  mean power x 24 h.
+* Outputs: detection rate, median delay, Mann-Whitney ROC AUC.
+
+
+11. SOFTWARE / HARDWARE
+-----------------------
+See the top of revision_runs/logs/environment.txt: Python, PyTorch, CUDA,
+cuDNN, NumPy, pandas, scikit-learn and SciPy versions, GPU, driver, and
+SHA-256 checksums of every code and fold file.
